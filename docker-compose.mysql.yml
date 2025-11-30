@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: game-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass        # รหัส root
+      MYSQL_DATABASE: game_logs           # DB เริ่มต้น
+      MYSQL_USER: gameuser               # user สำหรับ app
+      MYSQL_PASSWORD: gamepass           # รหัสของ gameuser
+    ports:
+      - "3306:3306"                       # ถ้าชนกับ MySQL บนเครื่องจริง ค่อยเปลี่ยนเป็น 3307:3306
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  adminer:
+    image: adminer
+    container_name: game-mysql-adminer
+    restart: always
+    ports:
+      - "8082:8080"                       # เว็บ UI เอาไว้เข้าไปดู/รัน SQL
+
+volumes:
+  mysql_data:

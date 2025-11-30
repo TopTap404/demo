@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Game Backoffice Demo</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    h2 { margin-top: 30px; }
+    .card { border: 1px solid #ccc; padding: 16px; margin-bottom: 20px; }
+    label { display: block; margin-top: 4px; }
+    input { padding: 4px; margin-bottom: 8px; width: 120px; }
+    button { padding: 4px 10px; margin-top: 4px; cursor: pointer; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <h1>Game Backoffice Demo</h1>
+  <p>API Gateway: <code>/api/*</code> → microservices</p>
+
+  <!-- Game Config -->
+  <div class="card">
+    <h2>Game Config</h2>
+    <button onclick="loadConfig()">Load Config</button>
+    <div id="config-view"></div>
+
+    <h3>Update Config</h3>
+    <label>Base HP: <input id="cfg-baseHp" type="number" value="100"></label>
+    <label>Base Attack: <input id="cfg-baseAttack" type="number" value="10"></label>
+    <label>Exp Multiplier: <input id="cfg-expMultiplier" type="number" step="0.1" value="1.0"></label>
+    <label>Drop Rate: <input id="cfg-dropRate" type="number" step="0.01" value="0.1"></label>
+    <button onclick="updateConfig()">Save Config</button>
+  </div>
+
+  <!-- Items -->
+  <div class="card">
+    <h2>Item Catalog</h2>
+    <button onclick="loadItems()">Load Items</button>
+    <div id="items-view"></div>
+
+    <h3>Create Item</h3>
+    <label>Name: <input id="item-name"></label>
+    <label>Rarity: <input id="item-rarity" value="common"></label>
+    <label>Damage: <input id="item-damage" type="number" value="10"></label>
+    <label>Price: <input id="item-price" type="number" value="100"></label>
+    <button onclick="createItem()">Create Item</button>
+  </div>
+
+  <!-- Players -->
+  <div class="card">
+    <h2>Players</h2>
+    <button onclick="loadPlayers()">Load Players</button>
+    <div id="players-view"></div>
+
+    <h3>Create Player</h3>
+    <label>Username: <input id="player-username"></label>
+    <label>Level: <input id="player-level" type="number" value="1"></label>
+    <label>Exp: <input id="player-exp" type="number" value="0"></label>
+    <label>Coins: <input id="player-coins" type="number" value="0"></label>
+    <button onclick="createPlayer()">Create Player</button>
+  </div>
+
+<script>
+async function loadConfig() {
+  const res = await fetch('/api/config');
+  const data = await res.json();
+  document.getElementById('config-view').innerText = JSON.stringify(data, null, 2);
+
+  document.getElementById('cfg-baseHp').value = data.baseHp ?? 100;
+  document.getElementById('cfg-baseAttack').value = data.baseAttack ?? 10;
+  document.getElementById('cfg-expMultiplier').value = data.expMultiplier ?? 1.0;
+  document.getElementById('cfg-dropRate').value = data.dropRate ?? 0.1;
+}
+
+async function updateConfig() {
+  const body = {
+    baseHp: parseInt(document.getElementById('cfg-baseHp').value, 10),
+    baseAttack: parseInt(document.getElementById('cfg-baseAttack').value, 10),
+    expMultiplier: parseFloat(document.getElementById('cfg-expMultiplier').value),
+    dropRate: parseFloat(document.getElementById('cfg-dropRate').value)
+  };
+  const res = await fetch('/api/config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  alert('Config saved');
+  document.getElementById('config-view').innerText = JSON.stringify(data, null, 2);
+}
+
+async function loadItems() {
+  const res = await fetch('/api/items');
+  const data = await res.json();
+  const el = document.getElementById('items-view');
+  if (!data.length) {
+    el.innerText = 'No items';
+    return;
+  }
+  let html = '<table><tr><th>Name</th><th>Rarity</th><th>Damage</th><th>Price</th></tr>';
+  for (const it of data) {
+    html += `<tr><td>${it.name}</td><td>${it.rarity}</td><td>${it.damage}</td><td>${it.price}</td></tr>`;
+  }
+  html += '</table>';
+  el.innerHTML = html;
+}
+
+async function createItem() {
+  const body = {
+    name: document.getElementById('item-name').value,
+    rarity: document.getElementById('item-rarity').value,
+    damage: parseInt(document.getElementById('item-damage').value, 10),
+    price: parseInt(document.getElementById('item-price').value, 10)
+  };
+  const res = await fetch('/api/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    alert('Create item failed');
+    return;
+  }
+  await loadItems();
+}
+
+async function loadPlayers() {
+  const res = await fetch('/api/players');
+  const data = await res.json();
+  const el = document.getElementById('players-view');
+  if (!data.length) {
+    el.innerText = 'No players';
+    return;
+  }
+  let html = '<table><tr><th>Username</th><th>Level</th><th>Exp</th><th>Coins</th><th>ID</th></tr>';
+  for (const p of data) {
+    html += `<tr><td>${p.username}</td><td>${p.level}</td><td>${p.exp}</td><td>${p.coins}</td><td>${p.id}</td></tr>`;
+  }
+  html += '</table>';
+  el.innerHTML = html;
+}
+
+async function createPlayer() {
+  const body = {
+    username: document.getElementById('player-username').value,
+    level: parseInt(document.getElementById('player-level').value, 10),
+    exp: parseInt(document.getElementById('player-exp').value, 10),
+    coins: parseInt(document.getElementById('player-coins').value, 10)
+  };
+  const res = await fetch('/api/players', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    alert('Create player failed');
+    return;
+  }
+  await loadPlayers();
+}
+</script>
+</body>
+</html>
